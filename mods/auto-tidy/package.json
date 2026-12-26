@@ -1,0 +1,8 @@
+{
+  "name": "herdr-auto-tidy",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  }
+}
