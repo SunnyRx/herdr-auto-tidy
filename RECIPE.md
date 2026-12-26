@@ -6,16 +6,18 @@ Review parked and running coding agents in one Herdr panel. Jump to the right ma
 
 ## What you see
 
-Use the Herdr theme and Chinese labels. In a tab or 680 × 600 dialog, show a 52 px header with a 16 px title, the muted English name and **刷新** on the right. A scrollable list has **已停放** and **运行中** sections. Each 38 px section heading carries a count and, when available, select and close actions. Each 54 px row shows a 13 px title and 11 px details for machine, space, agent and status. Use accent text for navigation, red for close and a selected background for checked rows. The footer stays visible with worker status, the idle rule and **设置**. The preview uses example sessions with Favorites installed.
+Use the Herdr theme. In a tab or 680 × 600 dialog, show a 52 px header with a 16 px title, a language button and **Refresh** on the right. A scrollable list has **Parked** and **Running** sections. Each 38 px section heading carries a count and, when available, select and close actions. Each 54 px row shows a 13 px title and 11 px details for machine, space, agent and status. Use accent text for navigation, red for close and a selected background for checked rows. The footer stays visible with worker status, the idle rule and **Settings**. The preview uses example sessions with Favorites installed.
 
 ## How it behaves
 
 - Click a running title to focus its pane. Click a parked title to cancel its countdown and reconnect it. Hover highlights a row. The compact variant adds a tooltip. Show working, blocked and error states without close controls. Idle and done rows can enter manual review. Mark unseen done results when protection is on.
-- Select one row, check several or choose all in one section. Preview the titles and skip reasons. For a mixed batch, offer **仅本机**. Confirm once, validate each target again, and show failures. Escape cancels review before dispatch. With Favorites installed, offer **收藏** and **收藏并关闭**. The latter requires a verifiable native history and a persisted, reread bookmark before closing.
+- Select one row, check several or choose all in one section. Preview the titles and skip reasons. For a mixed batch, offer **Local only**. Confirm once, validate each target again, and show failures. Escape cancels review before dispatch. With Favorites installed, offer **Star** and **Star and close**. The latter requires a verifiable native history and a persisted, reread bookmark before closing.
 - Settings accept whole minutes or hours convertible to whole minutes and presets from 30 minutes to 24 hours. Default to direct close after 24 hours. Optional parking starts a six-hour grace period only after the terminal detaches. Editing is local until save. Escape discards the draft. Saving an enabled policy can start the worker. Turning it off retains manual close and cancels pending deadlines.
 - Protect unseen done, pinned and saved conversations by default. Disable the favorites switch when the companion is missing or incomplete. Automatic cleanup skips visible tabs, shells, child owners, busy or unknown reports, incomplete machine snapshots and changed identities.
 
 ## Built from
+
+Use `shared` and `setShared` with `herdr.sessionMods.language` for the shared English and Simplified Chinese preference. Default to English. Translate the settings, confirmation prompts and helper messages without touching the policy or the list of targets.
 
 Ship only `mods/auto-tidy/` as the installable folder. `mod.json` registers palette entries for `tab.new`, `mod.open` and `auto-tidy.settings`. `main.js` extends the panel in `panel.js` using GPUI flex rows, `InputState` and `Switch`. A custom layout can give its block `content.mod` of `auto-tidy` and `content.props.bare` of `true` for a 32 px header and 78 px rows. The optional fold control requires a separate sidebar that declares `autoTidyFold`. This package installs no sidebar or keys.
 

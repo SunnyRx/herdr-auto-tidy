@@ -1,4 +1,5 @@
 import {join} from 'node:path';
+import {jsonReply} from './i18n.js';
 import {app,detail,hc,isMain,layout,snapshot,store} from './lib.js';
 import {restore} from './bookmarks.js';
 import {effectiveRules,updateSchedule} from './schedule.js';
@@ -39,6 +40,6 @@ export function perform(action,target,files=store(),io=system) {
   });
 }
 if(isMain(import.meta.url)) {
-  try { console.log(JSON.stringify({ok:true,...perform(...process.argv.slice(2,4))})); }
-  catch(e) {console.log(JSON.stringify({ok:false,message:e.status!=null||e.code?'请检查 Herdr 窗口、机器连接和存档文件':e.message}));}
+  try { console.log(jsonReply({ok:true,...perform(...process.argv.slice(2,4))})); }
+  catch(e) {console.log(jsonReply({ok:false,message:e.status!=null||e.code?'请检查 Herdr 窗口、机器连接和存档文件':e.message}));}
 }

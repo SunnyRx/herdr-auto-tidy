@@ -2,15 +2,17 @@ import {div} from 'gpui-kit';
 import {h_flex,v_flex,Input,InputState,Switch} from 'gpui-base';
 import {appHome,checking,exec,layout,terminals} from 'herdr';
 import {defaults,duration,effectiveRules,HOUR,MINUTE,parseDuration} from './schedule.js';
+import {uiText} from './language.js';
 
 export const runner=all=>all.find(x=>x.name==='auto-tidy' && !x.address.includes('/') && x.state==='live');
 export function policy(panel) {
   const base=panel.health?.rules;
   return effectiveRules(panel.schedule,base && !base.revision && base.idle && base.grace?base:defaults);
 }
-export function summary(r) {
-  if(!r.autoClose)return '不会自动停放或关闭终端';
-  return `空闲 ${duration(r.idle)} `+(r.mode==='direct'?'后直接关闭':`后停放，再等 ${duration(r.grace)} 关闭`);
+export function summary(r,tr) {
+  if(!r.autoClose)return tr('不会自动停放或关闭终端');
+  const idle=duration(r.idle,tr.zh);
+  return r.mode==='direct'?tr('空闲 {0}后直接关闭',idle):tr('空闲 {0}后停放，再等 {1}关闭',idle,duration(r.grace,tr.zh));
 }
 function field(ms) {
   const unit=ms%HOUR===0?HOUR:MINUTE;
@@ -89,7 +91,7 @@ function supportsFolding(node) {
 }
 
 export function renderSettings(panel,t,bare) {
-  const d=panel.editor;
+  const d=panel.editor,tr=uiText();
   const modify=fn=>cx=>{
     if(panel.busy || panel.editor!==d)return;
     d.error='';fn();cx.notify();
@@ -99,12 +101,12 @@ export function renderSettings(panel,t,bare) {
     .bg(active?t.accent+'25':t.raised).when(active,el=>el.border_1().border_color(t.accent+'80'))
     .hover(s=>s.bg(t.hover)).on_click((_,cx)=>{
       cx.stop_propagation();if(!panel.busy && panel.editor===d)fn(cx);
-    }).child(label);
-  const label=s=>div().text_size(13).text_color(t.foreground).font_medium().child(s);
-  const hint=(s,color=t.muted)=>div().text_color(color).text_size(12).child(s);
+    }).child(tr(label));
+  const label=s=>div().text_size(13).text_color(t.foreground).font_medium().child(tr(s));
+  const hint=(s,color=t.muted)=>div().text_color(color).text_size(12).child(tr(s));
   const toggle=(id,key,title,disabled=false)=>h_flex().items_center().justify_between().gap(8).flex_none()
     .child(label(title).when(disabled,el=>el.text_color(t.dim)))
-    .child(Switch.new(id).checked(d[key]).disabled(disabled || !!panel.busy).accessibility_label(title)
+    .child(Switch.new(id).checked(d[key]).disabled(disabled || !!panel.busy).accessibility_label(tr(title))
       .w(34).h(19).rounded(10).flex().flex_none().items_center().px(3).bg(!disabled && d[key]?t.accent:t.dim)
       .when(d[key],el=>el.justify_end()).child(div().size(13).rounded(7).bg(!disabled && d[key]?t.accent_foreground:t.background))
       .when(disabled,el=>el.opacity(0.48))
@@ -121,7 +123,7 @@ export function renderSettings(panel,t,bare) {
   body.child(v_flex().gap(6).flex_none()
     .child(toggle('auto-close','autoClose','到期自动关闭'))
     .child(hint(!d.autoClose?'停止自动停放和关闭，取消已停放终端的倒计时。':
-      idle && grace?summary({autoClose:true,mode:d.mode,idle,grace}):'请输入时长。',d.autoClose?t.accent:t.muted)));
+       idle && grace?summary({autoClose:true,mode:d.mode,idle,grace},tr):'请输入时长。',d.autoClose?t.accent:t.muted)));
   body.child(v_flex().gap(8).flex_none().child(label('空闲时长')).child(fieldRow('idle',d.idle))
     .child(h_flex().gap(4).items_center().children([30*MINUTE,HOUR,4*HOUR,12*HOUR,24*HOUR].map(ms=>
       button('preset-'+ms,ms<HOUR?'30m':`${ms/HOUR}h`,modify(()=>setField(d.idle,ms)),idle===ms)))));

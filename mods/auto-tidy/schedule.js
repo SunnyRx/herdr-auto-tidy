@@ -33,7 +33,11 @@ export function parseDuration(value,unit) {
   const ms=hundredths*(unit/100);
   return validTime(ms)?ms:null;
 }
-export function duration(ms) {
+export function duration(ms,zh=true) {
+  if(!zh) {
+    const [n,unit]=ms%HOUR===0?[ms/HOUR,'hour']:ms%MINUTE===0?[ms/MINUTE,'minute']:[ms/1000,'second'];
+    return `${n} ${unit}${n===1?'':'s'}`;
+  }
   if(ms%HOUR===0)return `${ms/HOUR} 小时`;
   if(ms%MINUTE!==0)return `${ms/1000} 秒`;
   return `${ms/MINUTE} 分钟`;

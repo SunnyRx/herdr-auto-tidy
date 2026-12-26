@@ -6,11 +6,14 @@ import { agent, app, attached, canonical, detached, detail, hc, identity, isIdle
   home, layout, localId, machineOf, record, sameConversation, sameProcess, sameTerminal, sessionEvidence, snapshot, store } from './lib.js';
 import { protectedBy, identifySession } from './session.js';
 import {defaults,effectiveRules,exempt,guardFavorites,hasUnread} from './schedule.js';
+import {defaultLanguage,translator} from './i18n.js';
+
+const tr=translator(defaultLanguage);
 
 export function settings(env = process.env) {
   function duration(key, fallback, min = 1) {
     const n = Number(env[key.replace('ATTIC_', 'AUTOTIDY_')] ?? env[key] ?? fallback);
-    if (!Number.isSafeInteger(n) || n < min || n > 2147483647) throw Error(`无效的时间设置 ${key}`);
+    if (!Number.isSafeInteger(n) || n < min || n > 2147483647) throw Error(tr('无效的时间设置 {0}',key));
     return n;
   }
   return {idle: duration('ATTIC_IDLE_MS', defaults.idle), grace: duration('ATTIC_GRACE_MS', defaults.grace),
@@ -152,7 +155,7 @@ function inspect(address, files, io, rules, dry, report) {
   } else {
     const result = io.kill(address);
     if (result?.address !== address || result.state !== 'finished' || result.created_ms !== t.created_ms) {
-      throw Error('没有收到关闭确认');
+      throw Error(tr('没有收到关闭确认'));
     }
     // Keep the finished record and scrollback. No `hc rm` for user terminals.
     delete state.parked[address];delete state.cooldown[address];
@@ -217,7 +220,7 @@ export function waitForRules(folder,files,rules) {
 
 if (isMain(import.meta.url)) {
   const mode = process.argv[2] || '--dry-run';
-  if (!['--watch','--once','--dry-run'].includes(mode)) throw Error('使用 --dry-run、--once 或 --watch');
+  if (!['--watch','--once','--dry-run'].includes(mode)) throw Error(tr('使用 --dry-run、--once 或 --watch'));
   const base = settings();
   let rules = effectiveRules(undefined,base);
   const files = store();
@@ -236,7 +239,7 @@ if (isMain(import.meta.url)) {
     }
     catch (e) {
       failed=true;
-      report('scan skipped', String(e.message).split('\n')[0]);
+      report('scan skipped', tr(String(e.message).split('\n')[0]));
       if (mode === '--watch') try { heartbeat('skipped'); } catch { /* disk unavailable */ }
       if (mode !== '--watch') process.exitCode = 1;
     }

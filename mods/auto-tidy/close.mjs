@@ -1,6 +1,7 @@
 // A preview never ends a process. Confirmation binds one terminal to the
 // exact conversation, activity and location the user reviewed.
 import {createHash} from 'node:crypto';
+import {jsonReply} from './i18n.js';
 import {detached, identity, isMain, machineOf, sameConversation, sessionEvidence, store, titleOf} from './lib.js';
 import {bookmark} from './bookmarks.js';
 import {hasChildren, matchesPane, quiet, system} from './reaper.mjs';
@@ -126,8 +127,8 @@ export function closeOne({group,address,stamp,save=false},files=store(),io=syste
 if (isMain(import.meta.url)) {
   try {
     const [action,json]=process.argv.slice(2), request=JSON.parse(json);
-    if (action==='preview') console.log(JSON.stringify({ok:true,entries:preview(request)}));
-    else if (action==='confirm') console.log(JSON.stringify({ok:true,...closeOne(request)}));
+    if (action==='preview') console.log(jsonReply({ok:true,entries:preview(request)}));
+    else if (action==='confirm') console.log(jsonReply({ok:true,...closeOne(request)}));
     else throw Error('未知关闭操作');
-  } catch (e) { console.log(JSON.stringify({ok:false,message:message(e)})); }
+  } catch (e) { console.log(jsonReply({ok:false,message:message(e)})); }
 }

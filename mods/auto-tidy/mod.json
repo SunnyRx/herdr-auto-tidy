@@ -1,11 +1,34 @@
 {
-  "place":"none",
-  "title":"AutoTidy · 会话整理",
-  "focusable":true,
-  "overlay":{"kind":"dialog","width":680,"height":600},
-  "palette":[
-    {"title":"AutoTidy · 打开会话整理页","command":"tab.new","args":{"mod":"auto-tidy","name":"AutoTidy"},"words":"自动整理 会话 清理 停放 关闭 找回 tidy cleanup"},
-    {"title":"AutoTidy · 快速整理","command":"mod.open","args":{"name":"auto-tidy"},"words":"自动整理 会话 清理 停放 关闭 找回 tidy cleanup"},
-    {"title":"AutoTidy · 自动整理设置","command":"auto-tidy.settings","words":"时长 直接关闭 停放 开关 settings idle timeout"}
+  "place": "none",
+  "title": "AutoTidy",
+  "focusable": true,
+  "overlay": {
+    "kind": "dialog",
+    "width": 680,
+    "height": 600
+  },
+  "palette": [
+    {
+      "title": "AutoTidy · Open tab",
+      "command": "tab.new",
+      "args": {
+        "mod": "auto-tidy",
+        "name": "AutoTidy"
+      },
+      "words": "自动整理 会话 清理 停放 关闭 找回 tidy cleanup"
+    },
+    {
+      "title": "AutoTidy · Quick cleanup",
+      "command": "mod.open",
+      "args": {
+        "name": "auto-tidy"
+      },
+      "words": "自动整理 会话 清理 停放 关闭 找回 tidy cleanup"
+    },
+    {
+      "title": "AutoTidy · Settings",
+      "command": "auto-tidy.settings",
+      "words": "时长 直接关闭 停放 开关 settings idle timeout"
+    }
   ]
 }
