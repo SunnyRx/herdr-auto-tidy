@@ -2,7 +2,7 @@
 
 Close idle coding agents on a timer, or park them first so you can bring them back. Review a single terminal or a batch before closing it by hand, with separate counts for local and remote machines.
 
-[中文使用指南](mods/auto-tidy/README.md) · [How it works](RECIPE.md) · Chinese interface
+[中文使用指南](mods/auto-tidy/README.md) · [How it works](RECIPE.md) · [MIT License](LICENSE) · Chinese interface
 
 **Read before starting the worker.** The default policy closes the entire terminal after 24 hours of inactivity. Agents that already qualify can close on the first scan. Unsent input can be lost. Parking keeps the process in memory until you restore it or the grace period expires.
 

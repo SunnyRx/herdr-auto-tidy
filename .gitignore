@@ -10,6 +10,7 @@
 /mods/*
 !/mods/auto-tidy/
 /mods/auto-tidy/*
+!/mods/auto-tidy/LICENSE
 !/mods/auto-tidy/README.md
 !/mods/auto-tidy/action.mjs
 !/mods/auto-tidy/bookmarks.js
