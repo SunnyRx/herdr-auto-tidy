@@ -6,8 +6,14 @@ import {effectiveRules,updateSchedule} from './schedule.js';
 
 const system={app,detail,hc,layout,snapshot,now:Date.now};
 export function perform(action,target,files=store(),io=system) {
-  if (!['start','restore','focus','configure'].includes(action)) throw Error('未知整理操作');
+  if (!['start','ensure','restore','focus','configure'].includes(action)) throw Error('未知整理操作');
   return files.locked(()=>{
+    if(action==='ensure') {
+      // The default shown on a fresh install is not consent to run a worker.
+      const schedule=files.readState().schedule;
+      if(!schedule || !effectiveRules(schedule).autoClose)return {action:'disabled'};
+      action='start';
+    }
     files.setup();
     if(action==='configure') {
       const state=files.readState();

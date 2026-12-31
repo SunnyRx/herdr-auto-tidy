@@ -10,6 +10,7 @@ Use the Herdr theme. In a tab or 680 × 600 dialog, show a 52 px header with a 1
 
 ## How it behaves
 
+- Restore a missing worker on panel load only if a saved policy enables it. Apply the optional local timeout to idle and cooldown checks on this machine. Keep the main timeout on remote machines. Rotate the worker log and omit session details.
 - Click a running title to focus its pane. Click a parked title to cancel its countdown and reconnect it. Hover highlights a row. The compact variant adds a tooltip. Show working, blocked and error states without close controls. Idle and done rows can enter manual review. Mark unseen done results when protection is on.
 - Select one row, check several or choose all in one section. Preview the titles and skip reasons. For a mixed batch, offer **Local only**. Confirm once, validate each target again, and show failures. Escape cancels review before dispatch. With Favorites installed, offer **Star** and **Star and close**. The latter requires a verifiable native history and a persisted, reread bookmark before closing.
 - Settings accept whole minutes or hours convertible to whole minutes and presets from 30 minutes to 24 hours. Default to direct close after 24 hours. Optional parking starts a six-hour grace period only after the terminal detaches. Editing is local until save. Escape discards the draft. Saving an enabled policy can start the worker. Turning it off retains manual close and cancels pending deadlines.

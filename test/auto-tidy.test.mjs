@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {settings, tick, waitForRules} from '../mods/auto-tidy/reaper.mjs';
 import {effectiveRules,parseDuration,MINUTE,HOUR} from '../mods/auto-tidy/schedule.js';
-import {store} from '../mods/auto-tidy/lib.js';
+import {agent,store} from '../mods/auto-tidy/lib.js';
 import {bookmark} from '../mods/auto-tidy/bookmarks.js';
 import {perform as tidy} from '../mods/auto-tidy/action.mjs';
 import {protectedBy,identifySession} from '../mods/auto-tidy/session.js';
@@ -422,4 +422,43 @@ test('an ambiguous manual kill is checked once and leaves unconfirmed records in
     if(finished) assert.ok(closeOne(entry,f.files,f.io).closed);else assert.throws(()=>closeOne(entry,f.files,f.io),/确认/);
     assert.equal(calls,1);assert.equal(!!f.parked(),!finished);
   }
+});
+
+test('recognizes pi-launcher.js and @opencode/cli wrapper interpreters on Windows',()=>{
+  const base={state:'live',reported:true,foreground:{pid:99,name:'node.exe',argv:['node.exe','']}};
+  assert.equal(agent({...base,status:{app:'pi'},foreground:{...base.foreground,argv:['node.exe','C:\\demo\\.pi\\agent\\bin\\pi-launcher.js']}}),true);
+  assert.equal(agent({...base,status:{app:'pi'},foreground:{...base.foreground,argv:['node.exe','C:\\demo\\node_modules\\@earendil-works\\pi-coding-agent\\dist\\cli.js']}}),true);
+  assert.equal(agent({...base,status:{app:'opencode'},foreground:{...base.foreground,argv:['node.exe','C:\\demo\\node_modules\\@opencode\\cli\\bin\\opencode']}}),true);
+  assert.equal(agent({...base,status:{app:'pi'},foreground:{...base.foreground,argv:['node.exe','C:\\demo\\random-script.js']}}),false);
+});
+
+test('localIdle applies a shorter idle timeout to local terminals without affecting remote machines',ctx=>{
+  const f=fixture(ctx);
+  // Add a local terminal alongside the remote terminal m/t7.
+  const localT={...structuredClone(f.t),address:'t9',core:'local1',labels:{'herdr.space':'spL','herdr.tab':'tbL'}};
+  const localPane={space:'spL',tab:'tbL',space_name:'local',visible:false,app:'opencode',status:'idle'};
+  f.world.cores.set(null,'local1');
+  f.world.terminals.set('t9',localT);
+  f.view.panes.set('t9',localPane);
+  const origDetail=f.io.detail;
+  f.io.detail=addr=>structuredClone(addr==='t9'?localT:origDetail(addr));
+  const origKill=f.io.kill;
+  f.io.kill=addr=>{
+    if(addr!=='t9')return origKill(addr);
+    f.history.push(['kill','t9']);f.world.terminals.delete('t9');return {...localT,state:'finished'};
+  };
+  configure(f,{idle:24*HOUR,localIdle:2*HOUR});
+  // At +3h from status_ms (100): local t9 is past 2h, remote m/t7 is still well under 24h.
+  f.advance(-(rules.idle)+3*HOUR);
+  f.scan();
+  assert.deepEqual(f.history,[['kill','t9']]);
+  assert.equal(f.world.terminals.has('m/t7'),true);
+});
+
+test('startup requires an explicitly enabled saved policy, and never starts a second worker',ctx=>{
+  const f=fixture(ctx),ensure=()=>tidy('ensure','',f.files,f.io);
+  assert.equal(ensure().action,'disabled');configure(f,{autoClose:false});assert.equal(ensure().action,'disabled');
+  assert.equal(f.history.length,0);configure(f,{localIdle:HOUR});assert.equal(ensure().action,'start');
+  f.world.terminals.set('t1',{address:'t1',name:'auto-tidy',argv:f.history[0].slice(-3)});
+  ensure();assert.equal(f.history.length,1);assert.equal(f.files.readState().schedule.localIdle,HOUR);
 });

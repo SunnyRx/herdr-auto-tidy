@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { agent, app, attached, canonical, detached, detail, hc, identity, isIdle, isMain,
   home, layout, localId, machineOf, record, sameConversation, sameProcess, sameTerminal, sessionEvidence, snapshot, store } from './lib.js';
 import { protectedBy, identifySession } from './session.js';
-import {defaults,effectiveRules,exempt,guardFavorites,hasUnread} from './schedule.js';
+import {defaults,effectiveRules,exempt,guardFavorites,hasUnread,idleFor} from './schedule.js';
 import {defaultLanguage,translator} from './i18n.js';
+import {diagnostics} from './diagnostics.mjs';
 
 const tr=translator(defaultLanguage);
 
@@ -40,7 +41,7 @@ function unchanged(t, p) {
 }
 export function quiet(t, now, rules) {
   return agent(t) && isIdle(t.status.state) && t.created_ms > 0 && t.pid > 0 &&
-    Number.isSafeInteger(t.status_ms) && t.status_ms >= t.created_ms && now - t.status_ms >= rules.idle &&
+    Number.isSafeInteger(t.status_ms) && t.status_ms >= t.created_ms && now - t.status_ms >= idleFor(t, rules) &&
     Number.isSafeInteger(t.turn) && Object.values(t.records ?? {}).every(r => isIdle(r?.state));
 }
 export function hasChildren(t, world) {
@@ -79,7 +80,7 @@ export function decide(t, pane, state, world, now, rules, starred) {
     return 'wait';
   }
   if (!rules.autoClose || !world.complete || exempt(t,pane,rules)) return 'wait';
-  if (cool && (cool.core !== t.core || !Number.isSafeInteger(cool.at) || now - cool.at < rules.idle)) return 'wait';
+  if (cool && (cool.core !== t.core || !Number.isSafeInteger(cool.at) || now - cool.at < idleFor(t, rules))) return 'wait';
   if (!quiet(t,now,rules) || !inPane(t,pane) || starred || hasChildren(t,world)) return 'wait';
   return rules.mode==='direct'?'close-live':'park';
 }
@@ -225,7 +226,12 @@ if (isMain(import.meta.url)) {
   let rules = effectiveRules(undefined,base);
   const files = store();
   const heartbeat = status => files.heartbeat({version:2,pid:process.pid,at:Date.now(),rules,status});
-  const report = (...args) => console.log(new Date().toISOString(), ...args);
+  const log=mode==='--dry-run'?()=>{}:diagnostics(join(home,'data','attic'));
+  const report = (event,...args) => {
+    if(typeof args[0]==='string')log(event,{remote:args[0].includes('/')});
+    console.log(new Date().toISOString(),event,...args);
+  };
+  log('start');
   report(mode);
   do {
     let failed=false;
@@ -234,12 +240,15 @@ if (isMain(import.meta.url)) {
         if(mode!=='--watch' || rules.revision!==current.revision)report('policy',current);
         rules=current;
       }});
-      if (mode === '--watch') heartbeat(!rules.autoClose?'paused':complete?'ok':'offline');
+      const status=!rules.autoClose?'paused':complete?'ok':'offline';
+      if (mode === '--watch') heartbeat(status);
+      log('scan',{status});
       report('scan complete');
     }
     catch (e) {
       failed=true;
-      report('scan skipped', tr(String(e.message).split('\n')[0]));
+      log('scan',{status:'skipped'},e);
+      report('scan skipped', tr(String(e.code??'error')));
       if (mode === '--watch') try { heartbeat('skipped'); } catch { /* disk unavailable */ }
       if (mode !== '--watch') process.exitCode = 1;
     }

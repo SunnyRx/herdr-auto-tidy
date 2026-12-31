@@ -18,6 +18,7 @@
 !/mods/auto-tidy/close-ui.js
 !/mods/auto-tidy/close.mjs
 !/mods/auto-tidy/companion.js
+!/mods/auto-tidy/diagnostics.mjs
 !/mods/auto-tidy/english.js
 !/mods/auto-tidy/i18n.js
 !/mods/auto-tidy/language.js

@@ -20,6 +20,12 @@ export default class AutoTidy extends Panel {
     this.picked={parked:new Set(),live:new Set()};this.review=null;
     super.init(values,cx);
   }
+  async load(cx) {
+    const first=this.loading;
+    await super.load(cx);
+    if(first && !this.loading && !this.problem && this.schedule?.autoClose===true && !runner(terminals()))
+      this.act('ensure','',cx);
+  }
   handleCommand(command,cx) {
     if(command==='settings') {
       if(this.editor)dismissSettings(this,cx);
@@ -65,7 +71,7 @@ export default class AutoTidy extends Panel {
     const task=runner(all);
     const h=this.health;
     const verified=task && h?.version===2 && (!task.pid || task.pid===h.pid) && Date.now()-h.at<h.rules?.interval*2+60000 &&
-      ['autoClose','mode','idle','grace','protectDone','protectPinned','protectFavorites'].every(key=>h.rules[key]===rules[key]);
+      ['autoClose','mode','idle','localIdle','grace','protectDone','protectPinned','protectFavorites'].every(key=>h.rules[key]===rules[key]);
     const applied=verified && (h.rules.revision??0)===rules.revision;
     const worker=!rules.autoClose?'自动关闭已停用':!task?'自动整理未运行':!applied?'等待后台应用设置':
       h.status==='offline'?'机器离线，暂停整理':h.status==='skipped'?'上轮整理已跳过':'自动整理运行中';

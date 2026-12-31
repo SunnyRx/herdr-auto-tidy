@@ -2,6 +2,7 @@
 export const MINUTE=60000, HOUR=60*MINUTE;
 export const defaults={idle:24*HOUR,grace:6*HOUR,interval:5*MINUTE};
 const preferences={protectDone:true,protectPinned:true,protectFavorites:true,foldSpaces:false};
+export const idleFor=(t,rules)=>!t?.address?.includes('/') && rules.localIdle ? rules.localIdle : rules.idle;
 
 // Only a complete installation can opt out. An update or an uninstall must
 // never silently make previously protected terminals eligible for a kill.
@@ -45,9 +46,12 @@ export function duration(ms,zh=true) {
 export function validateSchedule(config) {
   if(config?.version!==1 || !Number.isSafeInteger(config.revision) || config.revision<1 ||
     typeof config.autoClose!=='boolean' || !['direct','park'].includes(config.mode) ||
-    !validTime(config.idle) || !validTime(config.grace))throw Error('整理设置无效，已暂停自动操作');
+    !validTime(config.idle) || !validTime(config.grace) ||
+    (config.localIdle!==undefined && config.localIdle!==null && !validTime(config.localIdle)))
+    throw Error('整理设置无效，已暂停自动操作');
   const {version,revision,autoClose,mode,idle,grace}=config;
   const rules={version,revision,autoClose,mode,idle,grace};
+  if(config.localIdle)rules.localIdle=config.localIdle;
   for(const [key,fallback] of Object.entries(preferences)) {
     const value=config[key]===undefined?fallback:config[key];
     if(typeof value!=='boolean')throw Error('整理设置无效，已暂停自动操作');
@@ -60,7 +64,8 @@ export function effectiveRules(config,base=defaults) {
   if(config===undefined)return {...base,...preferences,revision:0,autoClose:true,mode:'direct'};
   const rules=validateSchedule(config);
   if(!rules.autoClose)return {...rules,interval:base.interval};
-  const shortest=rules.mode==='direct'?rules.idle:Math.min(rules.idle,rules.grace);
+  const shortestIdle=rules.localIdle?Math.min(rules.idle,rules.localIdle):rules.idle;
+  const shortest=rules.mode==='direct'?shortestIdle:Math.min(shortestIdle,rules.grace);
   const interval=Math.min(base.interval,Math.max(30000,Math.floor(shortest/10)));
   return {...rules,interval};
 }

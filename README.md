@@ -17,9 +17,13 @@ Close idle coding agents on a timer, or park them first so you can bring them ba
 
 English is the default. Use the language button next to **Refresh** to switch between English and Simplified Chinese. Herdr remembers the choice across AutoTidy, Favorites and History. Command palette titles stay in English and accept search terms in either language.
 
+After you save an enabled policy, loading the panel starts a missing worker. A fresh install or a disabled policy leaves it stopped. To restore the worker when Herdr opens, keep the panel mounted in your startup layout. In **Settings**, enable **Shorter idle time for local machine** to set a separate local timeout. Remote agents keep the main timeout.
+
 The default schedule protects unseen results, pinned agents and favorites. The worker skips visible tabs, plain shells, agents with children and uncertain or busy states. Manual close can include the current tab and unread results after confirmation. **Local only** limits a mixed selection to local terminals. A final check narrows the race between reading state and closing the terminal. Core does not offer an atomic conditional close.
 
 ## Permissions and data
+
+`data/attic/worker.jsonl` records timestamps, scan status, action types, local or remote scope and error codes. It rotates at 512 KiB and keeps one previous file. Dry runs leave this log untouched.
 
 The mod runs local Node helpers, reads Herdr window and Core state, and can park, relabel, focus and end terminals on connected machines. It saves policy, process metadata, titles, locations and heartbeat information in `data/attic` under the app home. Checking existing favorites, starring an agent and choosing **Star and close** even for the first bookmark can all trigger native history lookups. These can run isolated Python 3 or the agent CLI via `hc exec` on the original machine, including a remote host. There is no external analytics service in the mod.
 

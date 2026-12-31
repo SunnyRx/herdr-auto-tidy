@@ -12,6 +12,12 @@ export function policy(panel) {
 export function summary(r,tr) {
   if(!r.autoClose)return tr('不会自动停放或关闭终端');
   const idle=duration(r.idle,tr.zh);
+  if(r.localIdle) {
+    const local=duration(r.localIdle,tr.zh);
+    return r.mode==='direct'
+      ? tr('本机空闲 {0} / 远程 {1}后直接关闭',local,idle)
+      : tr('本机 {0} / 远程 {1}后停放，再等 {2}关闭',local,idle,duration(r.grace,tr.zh));
+  }
   return r.mode==='direct'?tr('空闲 {0}后直接关闭',idle):tr('空闲 {0}后停放，再等 {1}关闭',idle,duration(r.grace,tr.zh));
 }
 function field(ms) {
@@ -33,7 +39,8 @@ function draftTimes(d) {
   // A hidden invalid field must never trap someone trying to turn off closing.
   const idle=read(d.idle) ?? (!d.autoClose?d.saved.idle:null);
   const grace=read(d.grace) ?? (!d.autoClose || d.mode==='direct'?d.saved.grace:null);
-  return {idle,grace};
+  const localIdle=!d.useLocalIdle?null:(read(d.localIdle) ?? (!d.autoClose?(d.saved.localIdle ?? 4*HOUR):null));
+  return {idle,grace,localIdle};
 }
 
 export function openSettings(panel,cx) {
@@ -41,14 +48,15 @@ export function openSettings(panel,cx) {
   let r;
   try {r=policy(panel);} catch(e) {panel.note=e.message;cx.notify();return;}
   panel.editor={saved:r,revision:r.revision,autoClose:r.autoClose,mode:r.mode,idle:field(r.idle),grace:field(r.grace),
+    useLocalIdle:!!r.localIdle,localIdle:field(r.localIdle ?? 4*HOUR),
     protectDone:r.protectDone,protectPinned:r.protectPinned,protectFavorites:r.protectFavorites,foldSpaces:r.foldSpaces};
   panel.note='';cx.notify();
 }
 export function dismissSettings(panel,cx) {
   if(!panel.editor || panel.busy)return;
-  const {idle,grace}=panel.editor;
+  const {idle,grace,localIdle}=panel.editor;
   panel.editor=null;
-  for(const {input} of [idle,grace]){input.blur();input.release();}
+  for(const {input} of [idle,grace,localIdle]){input.blur();input.release();}
   cx.notify();
 }
 async function request(action,arg='') {
@@ -60,11 +68,12 @@ async function request(action,arg='') {
 }
 function save(panel,draft,cx) {
   if(panel.busy || panel.editor!==draft || checking())return;
-  const {revision,mode,autoClose,protectDone,protectPinned,foldSpaces}=draft;
+  const {revision,mode,autoClose,useLocalIdle,protectDone,protectPinned,foldSpaces}=draft;
   const protectFavorites=panel.companion?draft.protectFavorites:draft.saved.protectFavorites;
-  const {idle,grace}=draftTimes(draft);
-  if(!idle || !grace) return;
-  const body=JSON.stringify({version:1,revision,idle,grace,mode,autoClose,protectDone,protectPinned,protectFavorites,foldSpaces});
+  const {idle,grace,localIdle}=draftTimes(draft);
+  if(!idle || !grace || (useLocalIdle && !localIdle)) return;
+  const body=JSON.stringify({version:1,revision,idle,grace,mode,autoClose,
+    ...(useLocalIdle?{localIdle}:{}),protectDone,protectPinned,protectFavorites,foldSpaces});
   panel.busy='settings';draft.error='';cx.notify();
   cx.spawn(async cx=>{
     let saved=false;
@@ -118,15 +127,22 @@ export function renderSettings(panel,t,bare) {
       .border_color(f.focused?t.accent:t.input).bg(t.background).text_size(13).text_color(t.foreground))
     .child(button(name+'-min','分钟',modify(()=>{f.unit=MINUTE;}),f.unit===MINUTE))
     .child(button(name+'-hour','小时',modify(()=>{f.unit=HOUR;}),f.unit===HOUR));
-  const {idle,grace}=draftTimes(d);
+  const {idle,grace,localIdle}=draftTimes(d);
+  const validTimes=!!idle && !!grace && (!d.useLocalIdle || !!localIdle);
   const body=v_flex().id('tidy-settings-body').flex_1().min_h(0).overflow_y_scrollbar().px(14).gap(13).py(8);
   body.child(v_flex().gap(6).flex_none()
     .child(toggle('auto-close','autoClose','到期自动关闭'))
     .child(hint(!d.autoClose?'停止自动停放和关闭，取消已停放终端的倒计时。':
-       idle && grace?summary({autoClose:true,mode:d.mode,idle,grace},tr):'请输入时长。',d.autoClose?t.accent:t.muted)));
+       validTimes?summary({autoClose:true,mode:d.mode,idle,grace,localIdle:d.useLocalIdle?localIdle:undefined},tr):'请输入时长。',d.autoClose?t.accent:t.muted)));
   body.child(v_flex().gap(8).flex_none().child(label('空闲时长')).child(fieldRow('idle',d.idle))
     .child(h_flex().gap(4).items_center().children([30*MINUTE,HOUR,4*HOUR,12*HOUR,24*HOUR].map(ms=>
       button('preset-'+ms,ms<HOUR?'30m':`${ms/HOUR}h`,modify(()=>setField(d.idle,ms)),idle===ms)))));
+  body.child(v_flex().gap(8).flex_none()
+    .child(toggle('use-local-idle','useLocalIdle','本机单独设置空闲时长'))
+    .child(hint('本机内存紧张时可设得更短，远程服务器继续沿用上方时长。'))
+    .when(d.useLocalIdle,el=>el.child(fieldRow('local-idle',d.localIdle))
+      .child(h_flex().gap(4).items_center().children([30*MINUTE,HOUR,2*HOUR,4*HOUR,8*HOUR].map(ms=>
+        button('local-preset-'+ms,ms<HOUR?'30m':`${ms/HOUR}h`,modify(()=>setField(d.localIdle,ms)),localIdle===ms))))));
   body.child(v_flex().gap(8).flex_none().child(label('到期处理'))
     .child(h_flex().gap(5).child(button('direct','直接关闭',modify(()=>{d.mode='direct';}),d.mode==='direct').flex_1())
       .child(button('park','先停放再关闭',modify(()=>{d.mode='park';}),d.mode==='park').flex_1()))
@@ -145,13 +161,13 @@ export function renderSettings(panel,t,bare) {
     .child(toggle('fold-spaces','foldSpaces','折叠空闲工作空间'))
     .child(hint('左栏按机器收起仅含空闲 Agent 的工作空间。点击数量可展开，进程照常运行。')));
   body.child(hint('适用于本机和远程。自动整理始终跳过当前标签页、普通 Shell 和带子终端的会话。').flex_none().pb(6));
-  const error=d.error || (!idle || !grace?'时长至少为 1 分钟，须能换算为整分钟。':'');
+  const error=d.error || (!validTimes?'时长至少为 1 分钟，须能换算为整分钟。':'');
   return v_flex().id('tidy-settings').track_focus(panel.focus).size_full().min_h(0).text_size(13)
     .when(!bare,el=>el.bg(t.popover))
     .on_key_down((event,cx)=>{if(event.key==='escape'){cx.stop_propagation();dismissSettings(panel,cx);}})
     .child(h_flex().h(42).flex_none().px(14).items_center().justify_between()
       .child(label('自动整理设置').font_semibold())
-      .child(button('reset-time','恢复默认时长',modify(()=>{setField(d.idle,defaults.idle);setField(d.grace,defaults.grace);})) ))
+      .child(button('reset-time','恢复默认时长',modify(()=>{setField(d.idle,defaults.idle);setField(d.grace,defaults.grace);d.useLocalIdle=false;setField(d.localIdle,4*HOUR);})) ))
     .child(body)
     .when(!!error || d.autoClose,el=>el.child(hint(error || (d.mode==='direct'?
       '保存后可能立即关闭已到期的终端，未发送的输入会丢失。':
@@ -159,5 +175,5 @@ export function renderSettings(panel,t,bare) {
     .child(h_flex().flex_none().px(14).py(10).items_center().justify_between().border_t(1).border_color(t.border)
       .child(button('cancel-settings','取消',cx=>dismissSettings(panel,cx)))
       .child(button('save-settings',panel.busy?'保存中…':d.autoClose?'保存设置':'保存并停用',cx=>save(panel,d,cx),true)
-        .when(!idle || !grace || !!panel.busy,el=>el.opacity(0.5))));
+        .when(!validTimes || !!panel.busy,el=>el.opacity(0.5))));
 }
